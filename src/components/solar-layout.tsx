@@ -9,7 +9,6 @@ export function SolarHeader() {
       <div className="header-inner">
         <Link to="/" aria-label="Solar — inicio" className="brand">
           <img src={brandUrl} alt="Solar" fetchPriority="high" />
-          <span className="brand-by">by SolarTech</span>
         </Link>
         <button
           className="menu-button"

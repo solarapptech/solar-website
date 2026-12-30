@@ -1,6 +1,6 @@
-# Solar Spark Currency Compass
+# Solar Website (Spark Edition)
 
-Landing page and currency calculator for **Solar**, the Android app by SolarTech. Shows live exchange rates (USD, EUR, Binance USDT, BRL, PayPal, Zinli) streamed over SSE from `https://solartech.onrender.com`, converts to bolívares, and links to the app on Google Play.
+Landing page and currency calculator for **Solar**, the Android app by SolarTech. Shows live exchange rates (USD, EUR, Binance USDT, BRL, PayPal, Zinli) streamed over SSE from `https://solartech.onrender.com`, converts to bolívares, and links to the app on Google Play. Rates are cached in `localStorage` (`solar-rates-v1`) and shown as shimmer skeletons until live or cached data arrives (~2s fallback window).
 
 ## Tech stack
 

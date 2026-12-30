@@ -158,7 +158,9 @@
 }
 
 :root {
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans:
+    "Inter", -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial,
+    sans-serif;
   --surface-soft: oklch(0.977 0 0);
   --solar-gold: oklch(0.85 0.17 87);
   --solar-green: oklch(0.67 0.18 148);
@@ -235,12 +237,6 @@ button {
   height: 58px;
   object-fit: contain;
 }
-.brand-by {
-  font-size: 10px;
-  color: var(--muted-foreground);
-  border-left: 1px solid var(--border);
-  padding-left: 14px;
-}
 .navigation {
   display: flex;
   gap: 31px;
@@ -280,8 +276,11 @@ button {
   max-width: 1140px;
   margin: 0 auto;
   text-align: center;
-  padding: 42px 30px 31px;
+  padding: 32px 30px 31px;
   background: var(--background);
+  transition:
+    background-color 0.6s,
+    color 0.6s;
 }
 .eyebrow {
   font-size: 10px;
@@ -289,23 +288,11 @@ button {
   font-weight: 700;
   color: var(--muted-foreground);
 }
-.intro-eyebrow {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  justify-content: center;
-}
-.intro-eyebrow span {
-  height: 5px;
-  width: 5px;
-  border-radius: 50%;
-  background: var(--foreground);
-}
 .hero-icon-wrap {
   display: flex;
   justify-content: center;
   height: 95px;
-  margin: 23px auto 16px;
+  margin: 14px auto 16px;
   overflow: hidden;
 }
 .hero-icon {
@@ -321,22 +308,8 @@ h3,
 p {
   margin: 0;
 }
-.calculator-section h1 {
-  font-size: clamp(42px, 4.6vw, 62px);
-  font-weight: 750;
-  letter-spacing: -3px;
-  line-height: 1.03;
-}
-.calculator-section h1 span {
-  color: var(--muted-foreground);
-}
-.hero-description {
-  margin-top: 18px;
-  font-size: 14px;
-  color: var(--muted-foreground);
-}
 .converter {
-  width: 375px;
+  width: 420px;
   max-width: 100%;
   margin: 28px auto 0;
   text-align: left;
@@ -345,7 +318,7 @@ p {
   font-size: 12px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   margin-bottom: 10px;
   padding: 0 3px;
 }
@@ -361,18 +334,85 @@ p {
   color: var(--muted-foreground);
   padding: 4px;
 }
-.converter-caption button:hover {
-  color: var(--foreground);
+.converter .clear-button {
+  color: color-mix(in oklch, var(--border) 80%, var(--muted-foreground));
+}
+.converter .clear-button:hover {
+  color: var(--muted-foreground);
 }
 .conversion-row {
+  position: relative;
   display: flex;
   align-items: center;
   border: 1px solid var(--border);
-  height: 55px;
+  height: 48px;
   border-radius: 9px;
   padding: 0 13px;
   gap: 12px;
   background: var(--background);
+}
+.conversion-row + .conversion-row {
+  margin-top: 7px;
+}
+@keyframes copied-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+.copied-toast {
+  position: absolute;
+  right: 0;
+  top: 2px;
+  z-index: 2;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--foreground);
+  pointer-events: none;
+  animation: copied-float 1.3s ease-out forwards;
+}
+.copied-toast-error {
+  color: var(--muted-foreground);
+}
+.skeleton-bar {
+  display: inline-block;
+  height: 12px;
+  width: 64px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--surface-soft) 25%,
+    color-mix(in oklch, var(--foreground) 8%, var(--surface-soft)) 50%,
+    var(--surface-soft) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s linear infinite;
+}
+.rate-skeleton {
+  width: 52px;
+  height: 11px;
+}
+.bs-skeleton {
+  width: 70%;
+  height: 20px;
+  flex: 1;
+}
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 .currency-symbol {
   font-weight: 700;
@@ -380,7 +420,7 @@ p {
   min-width: 28px;
 }
 .conversion-row input {
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 600;
   border: 0;
   background: transparent;
@@ -396,35 +436,14 @@ p {
 .conversion-row input:focus {
   outline: none;
 }
-.output-row {
-  background: var(--surface-soft);
-  border-color: transparent;
-  margin-top: 7px;
-}
-.output-row output {
-  flex: 1;
-  font-size: 24px;
-  font-weight: 600;
-  text-align: right;
-  letter-spacing: -0.6px;
-}
-.output-row .currency-symbol {
-  font-size: 18px;
-}
 .source-caption {
   margin-top: 12px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   font-size: 9px;
   color: var(--muted-foreground);
 }
-.status {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.status:before,
 .tiny-dot {
   content: "";
   width: 4px;
@@ -433,21 +452,58 @@ p {
   border-radius: 50%;
   display: inline-block;
 }
-.status.live:before {
-  background: var(--solar-green);
+.rate-side-toggle {
+  position: absolute;
+  left: 4px;
+  top: 7px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 2px 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: transparent;
+  border: 0;
+  color: var(--foreground);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
-.custom-input {
+.rate-card-select {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.rate-price-edit {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  margin-top: 14px;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
 }
-.custom-input input {
+.rate-price-edit input {
+  width: 58px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 7px;
-  max-width: 150px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  padding: 2px 4px;
+}
+.rate-price-edit input:focus {
+  outline: none;
+  border-color: var(--foreground);
 }
 .rate-selector {
   display: grid;
@@ -476,7 +532,6 @@ p {
 }
 .rate-card.selected {
   border: 1.5px solid var(--foreground);
-  background: var(--surface-soft);
 }
 .selected-dot {
   position: absolute;
@@ -515,35 +570,14 @@ p {
 .binance {
   color: var(--solar-gold);
 }
-.brazil {
-  background: var(--solar-green);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-}
-.brazil > span {
-  width: 34px;
-  height: 34px;
-  background: var(--solar-gold);
-  transform: rotate(45deg);
-  display: grid;
-  place-items: center;
-}
-.brazil i {
-  font-size: 19px;
-  color: var(--showcase-text);
-  background: var(--solar-blue);
-  border-radius: 50%;
-  width: 26px;
-  height: 26px;
-  line-height: 26px;
-  transform: rotate(-45deg);
-  font-style: normal;
-}
 .rate-label {
   margin-top: 15px;
   font-size: 11px;
   font-weight: 600;
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
 }
 .rate-price {
   font-size: 12px;
@@ -568,6 +602,9 @@ p {
 .note-divider {
   margin: 0 3px;
 }
+.rates-error {
+  color: var(--destructive);
+}
 .scroll-cue {
   margin: 35px auto 0;
   display: flex;
@@ -587,6 +624,39 @@ p {
 }
 .is-dark .showcase-section {
   color: var(--showcase-text);
+}
+.is-dark .calculator-section {
+  --background: var(--showcase-bg);
+  --foreground: var(--showcase-text);
+  --muted-foreground: var(--showcase-muted);
+  --border: color-mix(in oklch, var(--showcase-text) 16%, transparent);
+  --surface-soft: color-mix(in oklch, var(--showcase-text) 8%, var(--showcase-bg));
+  color: var(--foreground);
+}
+.is-dark .calculator-section input,
+.is-dark .calculator-section .rate-card {
+  color: var(--foreground);
+}
+.calculator-section
+  :where(
+    h1,
+    p,
+    span,
+    label,
+    input,
+    button,
+    a,
+    .conversion-row,
+    .eyebrow,
+    .source-caption,
+    .rates-note,
+    .scroll-cue,
+    .converter-caption
+  ):not(.rate-card) {
+  transition:
+    color 0.6s,
+    background-color 0.6s,
+    border-color 0.6s;
 }
 .transition-line {
   height: 1px;
@@ -627,36 +697,10 @@ p {
   filter: drop-shadow(0 22px 25px color-mix(in oklch, var(--showcase-bg) 25%, transparent));
 }
 .phone-showcase video,
-.video-preview,
-.video-preview > img {
+.phone-showcase > img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-.video-preview {
-  border: 0;
-  background: var(--showcase-bg);
-  padding: 0;
-  border-radius: 40px;
-  position: relative;
-  overflow: hidden;
-}
-.play-control {
-  position: absolute;
-  bottom: 28px;
-  left: 24px;
-  right: 24px;
-  border: 1px solid color-mix(in oklch, var(--showcase-text) 30%, transparent);
-  background: color-mix(in oklch, var(--showcase-bg) 78%, transparent);
-  border-radius: 30px;
-  color: var(--showcase-text);
-  font-size: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 11px 0;
-  backdrop-filter: blur(8px);
 }
 .stage-caption {
   position: absolute;
@@ -898,10 +942,10 @@ p {
 }
 @media (min-width: 1500px) {
   .calculator-section {
-    padding-top: 55px;
+    padding-top: 42px;
   }
   .hero-icon-wrap {
-    margin-top: 30px;
+    margin-top: 22px;
   }
 }
 @media (max-width: 760px) {
@@ -914,9 +958,6 @@ p {
   .brand img {
     width: 90px;
     height: 48px;
-  }
-  .brand-by {
-    font-size: 9px;
   }
   .menu-button {
     display: block;
@@ -947,29 +988,22 @@ p {
     width: 30px;
   }
   .calculator-section {
-    padding: 33px 20px 30px;
+    padding: 26px 20px 30px;
   }
   .eyebrow {
     font-size: 9px;
   }
   .hero-icon-wrap {
-    margin: 23px 0 14px;
+    margin: 12px 0 14px;
     height: 85px;
   }
   .hero-icon {
     height: 79px;
     width: 79px;
   }
-  .calculator-section h1 {
-    font-size: 48px;
-    letter-spacing: -2.6px;
-  }
-  .hero-description {
-    font-size: 12px;
-  }
   .converter {
     margin-top: 26px;
-    width: 345px;
+    width: 370px;
   }
   .rate-selector {
     grid-template-columns: repeat(3, 1fr);
@@ -1022,12 +1056,6 @@ p {
   }
   .showcase-section {
     min-height: 780px;
-  }
-  .play-control {
-    left: 15px;
-    right: 15px;
-    bottom: 24px;
-    font-size: 9px;
   }
   .site-footer {
     padding: 30px 24px;

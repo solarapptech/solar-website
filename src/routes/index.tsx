@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowDownUp, ArrowUpRight, Check, Copy, Play, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUpRight, Check, Copy, X } from "lucide-react";
 import iconUrl from "@/assets/solar-icon.png";
 import bcvUrl from "@/assets/bcv.png";
+import brazilUrl from "@/assets/brazil.png";
 import paypalUrl from "@/assets/paypal.png";
 import zinliUrl from "@/assets/zinli.png";
 import showcaseUrl from "@/assets/solar-showcase.webm";
 import posterUrl from "@/assets/solar-preview.png";
-import { rateSources, convertAmount, formatRate } from "@/lib/rates";
+import { rateSources, convertAmount, formatRate, precise } from "@/lib/rates";
 import { useRates } from "@/hooks/use-rates";
 import { pageHead } from "@/components/solar-layout";
 export const Route = createFileRoute("/")({
@@ -30,15 +31,8 @@ function RateIcon({ id }: { id: string }) {
     );
   if (id === "paypal") return <img className="rate-art" src={paypalUrl} alt="" />;
   if (id === "zinli") return <img className="rate-art" src={zinliUrl} alt="" />;
+  if (id === "reales") return <img className="rate-art" src={brazilUrl} alt="" />;
   if (id === "personalizado") return <img className="rate-art" src={iconUrl} alt="" />;
-  if (id === "reales")
-    return (
-      <span className="rate-art brazil" aria-hidden="true">
-        <span>
-          <i>★</i>
-        </span>
-      </span>
-    );
   return (
     <svg className="rate-art binance" viewBox="0 0 64 64" aria-hidden="true">
       <path
@@ -48,21 +42,44 @@ function RateIcon({ id }: { id: string }) {
     </svg>
   );
 }
+function sanitizeDecimal(raw: string): string {
+  let value = raw.replace(/[^\d.,]/g, "").replace(/,/g, ".");
+  const dot = value.indexOf(".");
+  if (dot !== -1) value = value.slice(0, dot + 1) + value.slice(dot + 1).replace(/\./g, "");
+  return value;
+}
 function Calculator() {
   const { rate: selectedId } = Route.useSearch();
   const navigate = Route.useNavigate();
   const selected = rateSources.find((s) => s.id === selectedId) ?? rateSources[0];
-  const { rates, ready } = useRates();
+  const { rates, ready, status, serverUpdated } = useRates();
   const [amount, setAmount] = useState("1");
-  const [custom, setCustom] = useState("1000");
-  const [reverse, setReverse] = useState(false);
+  const [bs, setBs] = useState<string | null>(null);
+  const [custom, setCustom] = useState(() => {
+    if (typeof window === "undefined") return "1000";
+    const saved = window.localStorage.getItem("solar-custom-rate");
+    if (saved && /^\d*\.?\d+$/.test(saved) && Number(saved) > 0) return saved;
+    return "1000";
+  });
   const [copied, setCopied] = useState("");
-  const [playing, setPlaying] = useState(false);
+  const [copyNonce, setCopyNonce] = useState(0);
+  const [copyError, setCopyError] = useState("");
+  const [showcaseVisible, setShowcaseVisible] = useState(false);
   const [progress, setProgress] = useState(0);
-  const reveal = useRef<HTMLElement>(null);
-  const rateData = rates[selected.id];
+  const [isDark, setIsDark] = useState(false);
+  const [binanceSide, setBinanceSide] = useState<"compra" | "venta">("compra");
+  const showcaseRef = useRef<HTMLElement>(null);
+  const rateKey = selected.id === "binance" ? `binance-${binanceSide}` : selected.id;
+  const rateData = rates[rateKey];
+  const ratePending = selected.id !== "personalizado" && !rateData?.value;
+  const updatedAt = serverUpdated ?? rateData?.updated;
   const rate = selected.id === "personalizado" ? Number(custom) : rateData?.value;
-  const result = rate ? convertAmount(Number(amount), rate, reverse) : null;
+  const foreign = Number(amount);
+  const bsDisplay =
+    bs ??
+    (rate && amount !== "" && Number.isFinite(foreign)
+      ? String(precise(convertAmount(foreign, rate)))
+      : "");
   useEffect(() => {
     const scroll = () => {
       const distance = Math.min(
@@ -70,6 +87,8 @@ function Calculator() {
         Math.max(120, (document.documentElement.scrollHeight - window.innerHeight) * 0.7),
       );
       setProgress(Math.min(1, Math.max(0, window.scrollY / distance)));
+      const top = showcaseRef.current?.getBoundingClientRect().top;
+      if (top !== undefined) setIsDark(top < window.innerHeight * 0.7);
     };
     scroll();
     window.addEventListener("scroll", scroll, { passive: true });
@@ -79,20 +98,64 @@ function Calculator() {
       window.removeEventListener("resize", scroll);
     };
   }, []);
+  useEffect(() => {
+    setBs(null);
+  }, [rate, selected.id]);
+  useEffect(() => {
+    const section = showcaseRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setShowcaseVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    document.querySelectorAll<HTMLElement>(".rate-label").forEach((label) => {
+      let size = parseFloat(getComputedStyle(label).fontSize);
+      while (label.scrollWidth > label.clientWidth && size > 7) {
+        size -= 0.25;
+        label.style.fontSize = `${size}px`;
+      }
+    });
+  }, []);
   const copy = async (value: string, field: string) => {
+    let success = false;
     try {
-      await navigator.clipboard.writeText(value);
-      setCopied(field);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        success = true;
+      }
     } catch {
-      setCopied("error");
+      success = false;
     }
+    if (!success) {
+      try {
+        const area = document.createElement("textarea");
+        area.value = value;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        success = document.execCommand("copy");
+        area.remove();
+      } catch {
+        success = false;
+      }
+    }
+    setCopied(success ? field : "error");
+    setCopyError(success ? "" : field);
+    setCopyNonce((n) => n + 1);
   };
   return (
-    <main className={progress > 0.65 ? "home is-dark" : "home"}>
-      <section className="calculator-section" aria-labelledby="calculator-title">
-        <div className="eyebrow intro-eyebrow">
-          <span /> TU DINERO, MÁS CLARO
-        </div>
+    <main className={isDark ? "home is-dark" : "home"}>
+      <section className="calculator-section">
         <div className="hero-icon-wrap">
           <img
             className="hero-icon"
@@ -106,81 +169,110 @@ function Calculator() {
             }}
           />
         </div>
-        <h1 id="calculator-title">
-          Cada cambio.
-          <br />
-          <span>Más simple.</span>
-        </h1>
-        <p className="hero-description">Todas tus tasas. Una sola calculadora.</p>
         <div className="converter" data-testid={ready ? "calculator-ready" : "calculator-loading"}>
           <div className="converter-caption">
             <span>
-              {reverse ? "Bolívares" : selected.label} a {reverse ? selected.label : "Bolívares"}
+              {selected.label} a Bolívares
             </span>
-            <button onClick={() => setReverse(!reverse)} aria-label="Invertir conversión">
-              <ArrowDownUp size={15} />
-            </button>
           </div>
           <div className="conversion-row">
-            <span className="currency-symbol">{reverse ? "Bs" : selected.symbol}</span>
+            <span className="currency-symbol">{selected.symbol}</span>
             <input
               aria-label="Monto a convertir"
-              type="number"
-              min="0"
-              step="any"
+              type="text"
+              inputMode="decimal"
               value={amount}
               onChange={(e) => {
-                setAmount(e.target.value);
+                setAmount(sanitizeDecimal(e.target.value));
+                setBs(null);
                 setCopied("");
               }}
             />
-            <button aria-label="Limpiar monto" onClick={() => setAmount("")}>
+            <button
+              className="clear-button"
+              aria-label="Limpiar monto"
+              onClick={() => {
+                setAmount("");
+                setBs(null);
+                setCopied("");
+              }}
+            >
               <X size={17} />
             </button>
             <button aria-label="Copiar monto" onClick={() => copy(amount, "amount")}>
               {copied === "amount" ? <Check size={18} /> : <Copy size={18} />}
             </button>
+            {copied === "amount" && (
+              <span key={copyNonce} className="copied-toast">
+                ¡Copiado!
+              </span>
+            )}
+            {copyError === "amount" && (
+              <span key={copyNonce} className="copied-toast copied-toast-error">
+                Error al copiar
+              </span>
+            )}
           </div>
-          <div className="conversion-row output-row">
-            <span className="currency-symbol">{reverse ? selected.symbol : "Bs"}</span>
-            <output aria-label="Resultado de conversión">
-              {result === null ? "—" : formatRate(result)}
-            </output>
+          <div className="conversion-row">
+            <span className="currency-symbol">Bs</span>
+            {ratePending ? (
+              <span className="skeleton-bar bs-skeleton" />
+            ) : (
+              <input
+                aria-label="Monto en bolívares"
+                type="text"
+                inputMode="decimal"
+                value={bsDisplay}
+                onChange={(e) => {
+                  const value = sanitizeDecimal(e.target.value);
+                  setBs(value);
+                  const bolivares = Number(value);
+                  if (rate && Number.isFinite(bolivares)) {
+                    setAmount(String(precise(bolivares / rate)));
+                  } else if (value === "") {
+                    setAmount("");
+                  }
+                  setCopied("");
+                }}
+              />
+            )}
+            <button
+              className="clear-button"
+              aria-label="Limpiar bolívares"
+              disabled={ratePending}
+              onClick={() => {
+                setBs("");
+                setAmount("");
+                setCopied("");
+              }}
+            >
+              <X size={17} />
+            </button>
             <button
               aria-label="Copiar resultado"
-              disabled={result === null}
-              onClick={() => copy(String(result?.toFixed(2)), "result")}
+              disabled={ratePending}
+              onClick={() => copy(bsDisplay, "result")}
             >
               {copied === "result" ? <Check size={18} /> : <Copy size={18} />}
             </button>
+            {copied === "result" && (
+              <span key={copyNonce} className="copied-toast">
+                ¡Copiado!
+              </span>
+            )}
+            {copyError === "result" && (
+              <span key={copyNonce} className="copied-toast copied-toast-error">
+                Error al copiar
+              </span>
+            )}
           </div>
           <div className="source-caption">
-            <span>{selected.name}</span>
-            <span className={rateData && !rateData.stale ? "status live" : "status"}>
-              {selected.id === "personalizado"
-                ? "Manual"
-                : rateData
-                  ? rateData.stale
-                    ? "Última tasa"
-                    : "En vivo"
-                  : ready
-                    ? "Conectando"
-                    : "En espera"}
+            <span>
+              {selected.id === "binance"
+                ? `Binance · USDT (Promedio de ${binanceSide === "compra" ? "Compra" : "Venta"})`
+                : selected.name}
             </span>
           </div>
-          {selected.id === "personalizado" && (
-            <label className="custom-input">
-              Tu tasa (Bs)
-              <input
-                aria-label="Tasa personalizada"
-                type="number"
-                min="0.01"
-                step="any"
-                value={custom}
-                onChange={(e) => setCustom(e.target.value)}
-              />
-            </label>
-          )}
           <span className="sr-only" aria-live="polite">
             {copied === "error"
               ? "No se pudo copiar. Selecciona el monto para copiarlo."
@@ -190,37 +282,132 @@ function Calculator() {
           </span>
         </div>
         <div className="rate-selector" aria-label="Selecciona una tasa">
-          {rateSources.map((source) => (
-            <button
-              key={source.id}
-              className={`rate-card ${selected.id === source.id ? "selected" : ""}`}
-              aria-label={`Seleccionar ${source.label}`}
-              aria-pressed={selected.id === source.id}
-              onClick={() => {
-                navigate({ to: ".", search: { rate: source.id }, resetScroll: false });
-                setCopied("");
-              }}
-            >
-              <span className="selected-dot" />
-              <RateIcon id={source.id} />
-              <span className="rate-label">{source.label}</span>
-              <span className="rate-price">
-                {source.id === "personalizado"
-                  ? formatRate(Number(custom) || 0)
-                  : rates[source.id]
-                    ? formatRate(rates[source.id]!.value)
-                    : "—"}
-                <small> Bs</small>
-              </span>
-            </button>
-          ))}
+          {rateSources.map((source) =>
+            source.id === "binance" ? (
+              <div
+                key={source.id}
+                className={`rate-card ${selected.id === source.id ? "selected" : ""}`}
+              >
+                <button
+                  className="rate-side-toggle"
+                  aria-label={`Cambiar a promedio de ${binanceSide === "compra" ? "venta" : "compra"}`}
+                  onClick={() =>
+                    setBinanceSide((side) => (side === "compra" ? "venta" : "compra"))
+                  }
+                >
+                  <ArrowLeftRight size={8} strokeWidth={2.5} aria-hidden="true" />
+                  {binanceSide === "compra" ? "Compra" : "Venta"}
+                </button>
+                <button
+                  className="rate-card-select"
+                  aria-label={`Seleccionar ${source.label}`}
+                  aria-pressed={selected.id === source.id}
+                  onClick={() => {
+                    navigate({ to: ".", search: { rate: source.id }, resetScroll: false });
+                    setCopied("");
+                  }}
+                >
+                  <span className="selected-dot" />
+                  <RateIcon id={source.id} />
+                  <span className="rate-label">{source.label}</span>
+                  <span className="rate-price">
+                    {rates[`binance-${binanceSide}`] ? (
+                      <>
+                        {formatRate(rates[`binance-${binanceSide}`]!.value)}
+                        <small> Bs</small>
+                      </>
+                    ) : (
+                      <span className="skeleton-bar rate-skeleton" />
+                    )}
+                  </span>
+                </button>
+              </div>
+            ) : source.id === "personalizado" ? (
+              <div
+                key={source.id}
+                className={`rate-card ${selected.id === source.id ? "selected" : ""}`}
+              >
+                <button
+                  className="rate-card-select"
+                  aria-label={`Seleccionar ${source.label}`}
+                  aria-pressed={selected.id === source.id}
+                  onClick={() => {
+                    navigate({ to: ".", search: { rate: source.id }, resetScroll: false });
+                    setCopied("");
+                  }}
+                >
+                  <span className="selected-dot" />
+                  <RateIcon id={source.id} />
+                  <span className="rate-label">{source.label}</span>
+                </button>
+                <span className="rate-price rate-price-edit">
+                  <input
+                    aria-label="Tasa personalizada en bolívares"
+                    type="text"
+                    inputMode="decimal"
+                    value={custom}
+                    onChange={(e) => {
+                      const value = sanitizeDecimal(e.target.value);
+                      setCustom(value);
+                      if (typeof window !== "undefined") {
+                        window.localStorage.setItem("solar-custom-rate", value);
+                      }
+                    }}
+                    onFocus={() => {
+                      if (selected.id !== "personalizado") {
+                        navigate({ to: ".", search: { rate: "personalizado" }, resetScroll: false });
+                      }
+                    }}
+                  />
+                  <small> Bs</small>
+                </span>
+              </div>
+            ) : (
+              <button
+                key={source.id}
+                className={`rate-card ${selected.id === source.id ? "selected" : ""}`}
+                aria-label={`Seleccionar ${source.label}`}
+                aria-pressed={selected.id === source.id}
+                onClick={() => {
+                  navigate({ to: ".", search: { rate: source.id }, resetScroll: false });
+                  setCopied("");
+                }}
+              >
+                <span className="selected-dot" />
+                <RateIcon id={source.id} />
+                <span className="rate-label">{source.label}</span>
+                <span className="rate-price">
+                  {rates[source.id] ? (
+                    <>
+                      {formatRate(rates[source.id]!.value)}
+                      <small> Bs</small>
+                    </>
+                  ) : (
+                    <span className="skeleton-bar rate-skeleton" />
+                  )}
+                </span>
+              </button>
+            ),
+          )}
         </div>
         <div className="rates-note">
           <span className="tiny-dot" />{" "}
-          {rateData
-            ? `Actualizado a las ${rateData.updated.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" })}`
-            : "Las tasas se actualizan automáticamente"}
-          <span className="note-divider">·</span> Sin complicaciones.
+          {updatedAt && (
+            <>
+              Actualizado: {updatedAt.toLocaleDateString("es-VE", { day: "numeric", month: "short" })}{" "}
+              · {updatedAt.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" })}
+              <span className="note-divider">·</span>{" "}
+            </>
+          )}
+          <span className={status === "error" ? "rates-error" : undefined}>
+            {status === "live"
+              ? "Sin complicaciones."
+              : status === "loading"
+                ? "Cargando..."
+                : status === "reconnecting"
+                  ? "Reconectando..."
+                  : "Hubo un error, por favor inténtalo más tarde."}
+          </span>
         </div>
         <a className="scroll-cue" href="#descubre">
           Descubre Solar <ArrowDown size={15} />
@@ -229,7 +416,7 @@ function Calculator() {
       <section
         id="descubre"
         className="showcase-section"
-        ref={reveal}
+        ref={showcaseRef}
         aria-labelledby="showcase-title"
       >
         <div className="transition-line" style={{ width: `${22 + progress * 78}%` }} />
@@ -242,26 +429,18 @@ function Calculator() {
             SOLAR
           </div>
           <div className="phone-showcase">
-            {playing ? (
+            {showcaseVisible ? (
               <video
                 src={showcaseUrl}
-                controls
                 autoPlay
+                muted
+                loop
                 playsInline
+                poster={posterUrl}
                 aria-label="Video de Solar"
-                onEnded={() => setPlaying(false)}
               />
             ) : (
-              <button
-                className="video-preview"
-                aria-label="Reproducir video de Solar"
-                onClick={() => setPlaying(true)}
-              >
-                <img src={posterUrl} alt="Solar en un teléfono Android" loading="lazy" />
-                <span className="play-control">
-                  <Play size={18} fill="currentColor" /> Conoce Solar
-                </span>
-              </button>
+              <img src={posterUrl} alt="Solar en un teléfono Android" loading="lazy" />
             )}
           </div>
           <span className="stage-caption">MUCHO MÁS QUE UNA CALCULADORA</span>
