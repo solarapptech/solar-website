@@ -159,8 +159,7 @@
 
 :root {
   --font-sans:
-    "Inter", -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial,
-    sans-serif;
+    "Inter", -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --surface-soft: oklch(0.977 0 0);
   --solar-gold: oklch(0.85 0.17 87);
   --solar-green: oklch(0.67 0.18 148);
@@ -273,11 +272,22 @@ button {
 .home.is-dark {
   background: var(--showcase-bg);
 }
+.hero-pin {
+  --pin-run: 65vh;
+  --header-h: 86px;
+  height: calc(100vh + var(--pin-run) + var(--header-h));
+  margin-top: calc(var(--header-h) * -1);
+}
 .calculator-section {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
   max-width: 1140px;
   margin: 0 auto;
   text-align: center;
-  padding: 52px 30px 31px;
+  padding: 138px 30px 31px;
   background: var(--background);
   transition:
     background-color 0.6s,
@@ -667,7 +677,6 @@ p {
 .showcase-section {
   position: relative;
   text-align: center;
-  overflow: hidden;
   min-height: 920px;
   transition: color 0.6s;
   color: var(--foreground);
@@ -714,30 +723,94 @@ p {
   opacity: 0.17;
   margin: 0 auto;
 }
+.stage-pin {
+  --stage-run: 150vh;
+  --stage-tail: 65vh;
+  height: calc(100vh + var(--stage-run) + var(--stage-tail));
+}
 .showcase-stage {
-  position: relative;
-  height: 485px;
-  margin: 130px auto 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
   max-width: 1200px;
+  margin: 0 auto;
   display: flex;
   justify-content: center;
   align-items: center;
+}
+.stage-line {
+  position: absolute;
+  left: 50%;
+  top: var(--line-y, 50%);
+  width: var(--word-w, 60vw);
+  height: 3px;
+  background: var(--showcase-text);
+  transform-origin: center;
+  z-index: 1;
+}
+.stage-icon-clip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--line-y, 50%);
+  overflow: hidden;
+  z-index: 0;
+}
+.stage-back-effect {
+  position: absolute;
+  left: 50%;
+  top: var(--icon-y, 50%);
+  width: calc(var(--icon-size, 120px) * 2);
+  height: auto;
+  transform-origin: center;
+  pointer-events: none;
+  user-select: none;
+}
+.stage-icon {
+  position: absolute;
+  left: 50%;
+  top: var(--icon-y, 50%);
+  width: var(--icon-size, 120px);
+  height: auto;
+  pointer-events: none;
+  user-select: none;
 }
 .solar-word {
   font-size: clamp(140px, 26vw, 340px);
   line-height: 1;
   font-weight: 900;
   letter-spacing: -20px;
+  padding-inline: 22px;
   position: absolute;
-  top: 85px;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   background: var(--solar-gradient);
   background-clip: text;
+  -webkit-background-clip: text;
   color: transparent;
   filter: grayscale(calc(1 - var(--reveal)));
   opacity: calc(0.22 + var(--reveal) * 0.78);
   user-select: none;
+}
+.solar-word-stroke {
+  background: none;
+  color: var(--showcase-bg);
+  -webkit-text-stroke: 6px var(--showcase-text);
+  transition: opacity 0.45s ease;
+}
+.solar-word-stroke.stroke-on {
+  animation: stroke-reveal 0.9s ease-out both;
+}
+@keyframes stroke-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .phone-showcase {
   height: 434px;
@@ -754,7 +827,7 @@ p {
 }
 .stage-caption {
   position: absolute;
-  bottom: -4px;
+  bottom: 40px;
   font-size: 8px;
   letter-spacing: 2px;
   color: var(--muted-foreground);
@@ -1037,8 +1110,11 @@ p {
     bottom: 8px;
     width: 30px;
   }
+  .hero-pin {
+    --header-h: 70px;
+  }
   .calculator-section {
-    padding: 36px 20px 30px;
+    padding: 106px 20px 30px;
   }
   .eyebrow {
     font-size: 9px;
@@ -1093,18 +1169,14 @@ p {
   .scroll-cue {
     margin-top: 26px;
   }
-  .showcase-stage {
-    height: 390px;
-    margin-top: 75px;
+  .solar-word {
+    font-size: 29vw;
+    letter-spacing: -7px;
+    padding-inline: 9px;
   }
   .phone-showcase {
     height: 345px;
     width: 194px;
-  }
-  .solar-word {
-    font-size: 29vw;
-    letter-spacing: -7px;
-    top: 105px;
   }
   .showcase-copy {
     padding-top: 43px;
@@ -1160,6 +1232,63 @@ p {
   }
   .policy-content p {
     font-size: 13px;
+  }
+}
+@media (max-height: 700px) {
+  .calculator-section {
+    padding-top: 110px;
+    padding-bottom: 20px;
+  }
+  .hero-icon-wrap {
+    height: 72px;
+    margin: 8px auto 10px;
+  }
+  .hero-icon {
+    height: 66px;
+    width: 66px;
+  }
+  .converter {
+    margin-top: 14px;
+  }
+  .rate-selector-wrap {
+    margin-top: 12px;
+  }
+  .rate-card {
+    padding: 12px 5px 10px;
+  }
+  .rate-art {
+    height: 40px;
+    width: 40px;
+  }
+  .rate-label {
+    margin-top: 8px;
+    font-size: 10px;
+  }
+  .rates-note {
+    margin-top: 10px;
+  }
+  .scroll-cue {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .calculator-section {
+    padding-top: 94px;
+  }
+}
+@media (max-height: 640px) {
+  .hero-icon-wrap {
+    height: 56px;
+  }
+  .hero-icon {
+    height: 50px;
+    width: 50px;
+  }
+  .converter {
+    margin-top: 8px;
+  }
+  .scroll-cue {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
