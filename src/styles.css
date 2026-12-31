@@ -180,6 +180,7 @@ html {
 }
 body {
   margin: 0;
+  overflow-x: clip;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -276,7 +277,7 @@ button {
   max-width: 1140px;
   margin: 0 auto;
   text-align: center;
-  padding: 32px 30px 31px;
+  padding: 52px 30px 31px;
   background: var(--background);
   transition:
     background-color 0.6s,
@@ -289,11 +290,21 @@ button {
   color: var(--muted-foreground);
 }
 .hero-icon-wrap {
+  position: relative;
   display: flex;
   justify-content: center;
   height: 95px;
   margin: 14px auto 16px;
   overflow: hidden;
+}
+.hero-line {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(420px, 80%);
+  height: 3px;
+  background: var(--foreground);
+  transform-origin: center;
 }
 .hero-icon {
   height: 89px;
@@ -505,12 +516,51 @@ p {
   outline: none;
   border-color: var(--foreground);
 }
-.rate-selector {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 11px;
+.rate-selector-wrap {
+  position: relative;
   margin: 38px auto 0;
   max-width: 910px;
+}
+.rate-selector {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-top: 4px;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+.rate-selector::-webkit-scrollbar {
+  display: none;
+}
+.rate-page {
+  flex: 0 0 100%;
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 11px;
+}
+.rate-page-single .rate-card {
+  grid-column: 4;
+}
+.rate-scroll-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: none;
+  border: 0;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.rate-scroll-left {
+  left: -38px;
+}
+.rate-scroll-right {
+  right: -38px;
 }
 .rate-card {
   border: 1px solid transparent;
@@ -667,7 +717,7 @@ p {
 .showcase-stage {
   position: relative;
   height: 485px;
-  margin: 43px auto 0;
+  margin: 130px auto 0;
   max-width: 1200px;
   display: flex;
   justify-content: center;
@@ -942,7 +992,7 @@ p {
 }
 @media (min-width: 1500px) {
   .calculator-section {
-    padding-top: 42px;
+    padding-top: 78px;
   }
   .hero-icon-wrap {
     margin-top: 22px;
@@ -988,7 +1038,7 @@ p {
     width: 30px;
   }
   .calculator-section {
-    padding: 26px 20px 30px;
+    padding: 36px 20px 30px;
   }
   .eyebrow {
     font-size: 9px;
@@ -1005,17 +1055,25 @@ p {
     margin-top: 26px;
     width: 370px;
   }
-  .rate-selector {
-    grid-template-columns: repeat(3, 1fr);
+  .rate-selector-wrap {
     max-width: 380px;
-    gap: 7px;
     margin-top: 30px;
+  }
+  .rate-page {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .rate-page-single .rate-card {
+    grid-column: 2;
   }
   .rate-card {
     padding: 17px 5px 14px;
   }
-  .rate-card:last-child {
-    grid-column: 2;
+  .rate-scroll-left {
+    left: -20px;
+  }
+  .rate-scroll-right {
+    right: -20px;
   }
   .rate-art {
     height: 46px;
@@ -1037,7 +1095,7 @@ p {
   }
   .showcase-stage {
     height: 390px;
-    margin-top: 35px;
+    margin-top: 75px;
   }
   .phone-showcase {
     height: 345px;

@@ -1,6 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeftRight, ArrowUpRight, Check, Copy, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  X,
+} from "lucide-react";
 import iconUrl from "@/assets/solar-icon.png";
 import bcvUrl from "@/assets/bcv.png";
 import brazilUrl from "@/assets/brazil.png";
@@ -68,7 +77,11 @@ function Calculator() {
   const [progress, setProgress] = useState(0);
   const [isDark, setIsDark] = useState(false);
   const [binanceSide, setBinanceSide] = useState<"compra" | "venta">("compra");
+  const [pageSize, setPageSize] = useState(14);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const showcaseRef = useRef<HTMLElement>(null);
+  const selectorRef = useRef<HTMLDivElement>(null);
   const rateKey = selected.id === "binance" ? `binance-${binanceSide}` : selected.id;
   const rateData = rates[rateKey];
   const ratePending = selected.id !== "personalizado" && !rateData?.value;
@@ -125,6 +138,29 @@ function Calculator() {
       }
     });
   }, []);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)");
+    const update = () => setPageSize(media.matches ? 6 : 14);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const updateRateArrows = () => {
+    const el = selectorRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+  useEffect(() => {
+    updateRateArrows();
+    window.addEventListener("resize", updateRateArrows);
+    return () => window.removeEventListener("resize", updateRateArrows);
+  }, [pageSize]);
+  const scrollRates = (direction: 1 | -1) => {
+    const el = selectorRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth, behavior: "smooth" });
+  };
   const copy = async (value: string, field: string) => {
     let success = false;
     try {
@@ -163,17 +199,20 @@ function Calculator() {
             alt="Icono de Solar"
             fetchPriority="high"
             style={{
-              transform: `rotate(${progress * 160}deg)`,
+              transform: `translateY(${progress * 100}%)`,
               opacity: 1 - progress,
               clipPath: `inset(0 0 ${progress * 100}% 0)`,
             }}
           />
+          <div
+            className="hero-line"
+            style={{ transform: `translateX(-50%) scaleX(${progress})` }}
+            aria-hidden="true"
+          />
         </div>
         <div className="converter" data-testid={ready ? "calculator-ready" : "calculator-loading"}>
           <div className="converter-caption">
-            <span>
-              {selected.label} a Bolívares
-            </span>
+            <span>{selected.label} a Bolívares</span>
           </div>
           <div className="conversion-row">
             <span className="currency-symbol">{selected.symbol}</span>
@@ -281,8 +320,13 @@ function Calculator() {
                 : ""}
           </span>
         </div>
-        <div className="rate-selector" aria-label="Selecciona una tasa">
-          {rateSources.map((source) =>
+        {(() => {
+          const pages: (typeof rateSources)[number][][] = [];
+          const sources = [...rateSources];
+          for (let i = 0; i < sources.length; i += pageSize) {
+            pages.push(sources.slice(i, i + pageSize));
+          }
+          const renderRateCard = (source: (typeof rateSources)[number]) =>
             source.id === "binance" ? (
               <div
                 key={source.id}
@@ -291,9 +335,7 @@ function Calculator() {
                 <button
                   className="rate-side-toggle"
                   aria-label={`Cambiar a promedio de ${binanceSide === "compra" ? "venta" : "compra"}`}
-                  onClick={() =>
-                    setBinanceSide((side) => (side === "compra" ? "venta" : "compra"))
-                  }
+                  onClick={() => setBinanceSide((side) => (side === "compra" ? "venta" : "compra"))}
                 >
                   <ArrowLeftRight size={8} strokeWidth={2.5} aria-hidden="true" />
                   {binanceSide === "compra" ? "Compra" : "Venta"}
@@ -355,7 +397,11 @@ function Calculator() {
                     }}
                     onFocus={() => {
                       if (selected.id !== "personalizado") {
-                        navigate({ to: ".", search: { rate: "personalizado" }, resetScroll: false });
+                        navigate({
+                          to: ".",
+                          search: { rate: "personalizado" },
+                          resetScroll: false,
+                        });
                       }
                     }}
                   />
@@ -387,15 +433,52 @@ function Calculator() {
                   )}
                 </span>
               </button>
-            ),
-          )}
-        </div>
+            );
+          return (
+            <div className="rate-selector-wrap">
+              {canScrollLeft && (
+                <button
+                  className="rate-scroll-btn rate-scroll-left"
+                  aria-label="Ver tasas anteriores"
+                  onClick={() => scrollRates(-1)}
+                >
+                  <ChevronLeft size={22} aria-hidden="true" />
+                </button>
+              )}
+              <div
+                className="rate-selector"
+                ref={selectorRef}
+                onScroll={updateRateArrows}
+                aria-label="Selecciona una tasa"
+              >
+                {pages.map((page, pageIndex) => (
+                  <div
+                    key={pageIndex}
+                    className={`rate-page${page.length === 1 ? " rate-page-single" : ""}`}
+                  >
+                    {page.map((source) => renderRateCard(source))}
+                  </div>
+                ))}
+              </div>
+              {canScrollRight && (
+                <button
+                  className="rate-scroll-btn rate-scroll-right"
+                  aria-label="Ver más tasas"
+                  onClick={() => scrollRates(1)}
+                >
+                  <ChevronRight size={22} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          );
+        })()}
         <div className="rates-note">
           <span className="tiny-dot" />{" "}
           {updatedAt && (
             <>
-              Actualizado: {updatedAt.toLocaleDateString("es-VE", { day: "numeric", month: "short" })}{" "}
-              · {updatedAt.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" })}
+              Actualizado:{" "}
+              {updatedAt.toLocaleDateString("es-VE", { day: "numeric", month: "short" })} ·{" "}
+              {updatedAt.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" })}
               <span className="note-divider">·</span>{" "}
             </>
           )}

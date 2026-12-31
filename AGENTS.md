@@ -12,4 +12,5 @@ Solar Spark Currency Compass — proyecto de SolarTech.
 ## Conventions
 
 - File-based routing in `src/routes/`; `routeTree.gen.ts` is auto-generated, never edit by hand.
+- The home page (`src/routes/index.tsx`) drives several scroll animations from a single `progress` value (scrollY normalized against scroll distance): the hero icon curtain wipe (`.hero-icon` translateY + `.hero-line`), the `.transition-line` width, and the `.solar-word` reveal in `#descubre`. Keep these in sync when adjusting scroll behavior.
 - Docs must stay in sync with code changes (see README.md for commands).
