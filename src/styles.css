@@ -217,6 +217,50 @@ button {
   border-bottom: 1px solid var(--border);
   position: relative;
   z-index: 10;
+  animation: header-bg-in 0.45s ease-out both;
+}
+@keyframes header-bg-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes header-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.brand,
+.menu-button {
+  animation: header-item-in 0.4s ease-out both;
+}
+.menu-button {
+  animation-delay: 0.08s;
+}
+.navigation a {
+  animation: header-item-in 0.4s ease-out both;
+}
+.navigation a:nth-of-type(1) {
+  animation-delay: 0.1s;
+}
+.navigation a:nth-of-type(2) {
+  animation-delay: 0.16s;
+}
+.navigation a:nth-of-type(3) {
+  animation-delay: 0.22s;
+}
+.navigation a:nth-of-type(4) {
+  animation-delay: 0.28s;
+}
+.nav-underline {
+  animation: header-item-in 0.4s ease-out 0.3s both;
 }
 .header-inner {
   max-width: 1120px;
@@ -242,6 +286,7 @@ button {
   gap: 31px;
   height: 100%;
   align-items: center;
+  position: relative;
 }
 .navigation a {
   font-size: 12px;
@@ -249,14 +294,17 @@ button {
   position: relative;
   padding: 34px 0;
 }
-.navigation a[data-status="active"]:after {
-  content: "";
+.nav-underline {
   position: absolute;
   bottom: 20px;
-  left: 0;
-  right: 0;
+  left: var(--u-left, 0px);
+  width: var(--u-width, 0px);
   height: 2px;
   background: var(--foreground);
+  pointer-events: none;
+  transition:
+    left 0.35s ease,
+    width 0.35s ease;
 }
 .menu-button {
   display: none;
@@ -273,7 +321,7 @@ button {
   background: var(--showcase-bg);
 }
 .hero-pin {
-  --pin-run: 65vh;
+  --pin-run: 45vh;
   --header-h: 86px;
   height: calc(100vh + var(--pin-run) + var(--header-h));
   margin-top: calc(var(--header-h) * -1);
@@ -287,7 +335,9 @@ button {
   max-width: 1140px;
   margin: 0 auto;
   text-align: center;
-  padding: 138px 30px 31px;
+  display: flex;
+  flex-direction: column;
+  padding: 185px 30px 31px;
   background: var(--background);
   transition:
     background-color 0.6s,
@@ -303,8 +353,9 @@ button {
   position: relative;
   display: flex;
   justify-content: center;
+  flex-shrink: 0;
   height: 95px;
-  margin: 14px auto 16px;
+  margin: 14px auto 0;
   overflow: hidden;
 }
 .hero-line {
@@ -374,6 +425,38 @@ p {
 }
 .conversion-row + .conversion-row {
   margin-top: 7px;
+}
+.conversion-row:focus-within {
+  border-color: color-mix(in oklch, var(--foreground) 45%, var(--border));
+}
+.conversion-row input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.55;
+}
+.copy-swap {
+  position: relative;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+}
+.copy-swap svg {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 0.25s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.copy-swap .icon-check {
+  opacity: 0;
+  transform: scale(0.4) rotate(-45deg);
+}
+.copy-swap.copied .icon-copy {
+  opacity: 0;
+  transform: scale(0.4) rotate(45deg);
+}
+.copy-swap.copied .icon-check {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
 }
 @keyframes copied-float {
   0% {
@@ -579,7 +662,7 @@ p {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 8px 17px;
+  padding: 26px 9px 19px;
   position: relative;
   transition:
     background 0.2s,
@@ -606,8 +689,8 @@ p {
   background: var(--foreground);
 }
 .rate-art {
-  height: 54px;
-  width: 54px;
+  height: 58px;
+  width: 58px;
   object-fit: contain;
   position: relative;
 }
@@ -631,7 +714,7 @@ p {
   color: var(--solar-gold);
 }
 .rate-label {
-  margin-top: 15px;
+  margin-top: 16px;
   font-size: 11px;
   font-weight: 600;
   width: 100%;
@@ -642,7 +725,7 @@ p {
 .rate-price {
   font-size: 12px;
   font-weight: 600;
-  margin-top: 7px;
+  margin-top: 8px;
   min-height: 15px;
 }
 .rate-price small {
@@ -665,14 +748,59 @@ p {
 .rates-error {
   color: var(--destructive);
 }
+@media (min-width: 761px) {
+  .calculator-section > .hero-icon-wrap {
+    margin-top: auto;
+    transform: translateY(-28px);
+  }
+}
 .scroll-cue {
-  margin: 35px auto 0;
+  margin: auto auto 30px;
   display: flex;
   width: fit-content;
   gap: 10px;
   align-items: center;
   font-size: 10px;
   color: var(--muted-foreground);
+}
+.scroll-cue > svg {
+  display: block;
+}
+.scroll-cue:hover > svg {
+  animation: cue-hop-down 0.45s ease;
+}
+.back-top:hover > svg {
+  animation: cue-hop-up 0.45s ease;
+}
+@keyframes cue-hop-down {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-3px);
+  }
+  55% {
+    transform: translateY(2px);
+  }
+  75% {
+    transform: translateY(-0.5px);
+  }
+}
+@keyframes cue-hop-up {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(3px);
+  }
+  55% {
+    transform: translateY(-2px);
+  }
+  75% {
+    transform: translateY(0.5px);
+  }
 }
 .showcase-section {
   position: relative;
@@ -724,8 +852,8 @@ p {
   margin: 0 auto;
 }
 .stage-pin {
-  --stage-run: 150vh;
-  --stage-tail: 65vh;
+  --stage-run: 105vh;
+  --stage-tail: 45vh;
   height: calc(100vh + var(--stage-run) + var(--stage-tail));
 }
 .showcase-stage {
@@ -825,6 +953,9 @@ p {
   height: 100%;
   object-fit: contain;
 }
+.phone-showcase video {
+  transition: opacity 0.4s ease;
+}
 .stage-caption {
   position: absolute;
   bottom: 40px;
@@ -833,7 +964,34 @@ p {
   color: var(--muted-foreground);
 }
 .showcase-copy {
-  padding: 50px 20px 75px;
+  padding: 55px 20px 75px;
+}
+.showcase-copy > * {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.showcase-copy.copy-in > * {
+  opacity: 1;
+}
+.showcase-copy > .eyebrow,
+.showcase-copy > h2 {
+  transform: translateY(26px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+.showcase-copy.copy-in > .eyebrow,
+.showcase-copy.copy-in > h2 {
+  transform: translateY(0);
+}
+.showcase-copy.copy-in > p,
+.showcase-copy.copy-in > .download-button,
+.showcase-copy.copy-in > .android-note,
+.showcase-copy.copy-in > .back-top {
+  transition-delay: 0.75s;
+}
+.showcase-copy .back-top {
+  margin: 34px auto 0;
 }
 .showcase-copy .eyebrow {
   color: var(--solar-pink);
@@ -865,7 +1023,7 @@ p {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 25px;
+  gap: 10px;
   font-weight: 600;
 }
 .is-dark .download-button {
@@ -880,6 +1038,52 @@ p {
   font-size: 9px;
   color: var(--muted-foreground);
   margin-top: 13px;
+}
+.play-rating {
+  --star-line: color-mix(in oklch, var(--showcase-text) 25%, transparent);
+  --star-fill: #fbbc04;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 9px;
+}
+.play-rating-score {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--showcase-text);
+}
+.play-rating-count {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.play-stars {
+  display: inline-flex;
+  gap: 2px;
+}
+.ps-star {
+  position: relative;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+}
+.ps-star > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ps-star-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.ps-star-fill svg {
+  width: 14px;
+  height: 14px;
 }
 .site-footer {
   background: var(--showcase-bg);
@@ -896,6 +1100,10 @@ p {
   color: var(--showcase-text);
   letter-spacing: -1px;
 }
+.footer-brand em {
+  font-style: italic;
+  font-size: 14px;
+}
 .footer-brand > span {
   font-size: 9px;
   vertical-align: super;
@@ -904,6 +1112,12 @@ p {
 .site-footer p {
   font-size: 10px;
   line-height: 1.9;
+}
+.site-footer a {
+  color: inherit;
+}
+.site-footer a:hover {
+  text-decoration: underline;
 }
 .site-footer p:first-of-type {
   margin-top: 13px;
@@ -928,18 +1142,38 @@ p {
   color: var(--muted-foreground);
   max-width: 580px;
 }
-.about-icon {
-  height: 78px;
-  width: 78px;
-  margin-top: 25px;
+.about-hero {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.about-hero h1 {
+  font-size: clamp(46px, 6vw, 76px);
+  line-height: 1.03;
+  letter-spacing: -3px;
+  margin: 0 0 20px;
+}
+.about-mockup {
+  display: block;
+  width: 100%;
+  max-width: 290px;
+  height: auto;
+  margin: 0 auto;
 }
 .about-intro {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 70px;
   padding: 55px 0;
   margin-top: 50px;
   border-top: 1px solid var(--border);
+  text-align: center;
+}
+.content-page .about-intro h2 {
+  font-size: clamp(36px, 4.5vw, 54px);
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+}
+.mobile-br {
+  display: none;
 }
 .content-page h2 {
   font-size: 32px;
@@ -1063,9 +1297,19 @@ p {
   line-height: 1.9;
   color: var(--muted-foreground);
 }
+.policy-crosslink {
+  margin-top: 26px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.policy-crosslink a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media (min-width: 1500px) {
   .calculator-section {
-    padding-top: 78px;
+    padding-top: 125px;
   }
   .hero-icon-wrap {
     margin-top: 22px;
@@ -1102,13 +1346,35 @@ p {
   .navigation.open {
     display: flex;
   }
+  .navigation.closing {
+    animation: nav-menu-out 0.2s ease-in both;
+    pointer-events: none;
+  }
+  @keyframes nav-menu-out {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
   .navigation a {
     padding: 15px 0;
     font-size: 13px;
   }
   .navigation a[data-status="active"]:after {
+    content: "";
+    position: absolute;
     bottom: 8px;
+    left: 0;
+    height: 2px;
     width: 30px;
+    background: var(--foreground);
+  }
+  .nav-underline {
+    display: none;
   }
   .hero-pin {
     --header-h: 70px;
@@ -1120,7 +1386,7 @@ p {
     font-size: 9px;
   }
   .hero-icon-wrap {
-    margin: 12px 0 14px;
+    margin: 12px 0 0;
     height: 85px;
   }
   .hero-icon {
@@ -1143,7 +1409,7 @@ p {
     grid-column: 2;
   }
   .rate-card {
-    padding: 17px 5px 14px;
+    padding: 21px 5px 15px;
   }
   .rate-scroll-left {
     left: -20px;
@@ -1152,12 +1418,12 @@ p {
     right: -20px;
   }
   .rate-art {
-    height: 46px;
-    width: 46px;
+    height: 50px;
+    width: 50px;
   }
   .rate-label {
     font-size: 10px;
-    margin-top: 12px;
+    margin-top: 13px;
   }
   .rate-price {
     font-size: 11px;
@@ -1167,7 +1433,7 @@ p {
     flex-wrap: wrap;
   }
   .scroll-cue {
-    margin-top: 26px;
+    margin-bottom: 20px;
   }
   .solar-word {
     font-size: 29vw;
@@ -1179,7 +1445,7 @@ p {
     width: 194px;
   }
   .showcase-copy {
-    padding-top: 43px;
+    padding-top: 40px;
   }
   .showcase-copy h2 {
     font-size: 43px;
@@ -1203,11 +1469,19 @@ p {
   .page-lead {
     font-size: 15px;
   }
-  .about-intro {
+  .about-hero {
     grid-template-columns: 1fr;
-    gap: 22px;
+    gap: 30px;
+  }
+  .mobile-br {
+    display: inline;
+  }
+  .about-intro {
     margin-top: 35px;
     padding: 35px 0;
+  }
+  .content-page .about-intro h2 {
+    font-size: 38px;
   }
   .content-page h2 {
     font-size: 29px;
@@ -1236,39 +1510,63 @@ p {
 }
 @media (max-height: 700px) {
   .calculator-section {
-    padding-top: 110px;
-    padding-bottom: 20px;
+    padding-top: 96px;
+    padding-bottom: 10px;
   }
   .hero-icon-wrap {
     height: 72px;
-    margin: 8px auto 10px;
+    margin: 8px auto 0;
   }
   .hero-icon {
     height: 66px;
     width: 66px;
   }
   .converter {
-    margin-top: 14px;
+    margin-top: 10px;
+  }
+  .converter-caption {
+    font-size: 11px;
+    margin-bottom: 7px;
+  }
+  .conversion-row {
+    height: 40px;
+    padding: 0 11px;
+  }
+  .conversion-row + .conversion-row {
+    margin-top: 5px;
+  }
+  .conversion-row input {
+    font-size: 16px;
+  }
+  .currency-symbol {
+    font-size: 17px;
+    min-width: 24px;
+  }
+  .source-caption {
+    margin-top: 8px;
+  }
+  .rate-side-toggle {
+    top: 4px;
   }
   .rate-selector-wrap {
-    margin-top: 12px;
+    margin-top: 10px;
   }
   .rate-card {
-    padding: 12px 5px 10px;
+    padding: 20px 5px 10px;
   }
   .rate-art {
-    height: 40px;
-    width: 40px;
+    height: 44px;
+    width: 44px;
   }
   .rate-label {
     margin-top: 8px;
     font-size: 10px;
   }
   .rates-note {
-    margin-top: 10px;
+    margin-top: 8px;
   }
   .scroll-cue {
-    margin-top: 10px;
+    margin-bottom: 14px;
   }
 }
 @media (max-width: 760px) and (max-height: 700px) {
@@ -1299,6 +1597,7 @@ p {
   *:before,
   *:after {
     transition: none !important;
+    animation: none !important;
   }
   .hero-icon {
     transform: none !important;

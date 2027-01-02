@@ -8,7 +8,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { pageHead } from "@/components/solar-layout";
-import iconUrl from "@/assets/solar-icon.png";
+import mockupUrl from "@/assets/Solar-Phone-Mockup-1.png";
 export const Route = createFileRoute("/conoce-la-app")({
   head: () =>
     pageHead(
@@ -20,27 +20,22 @@ export const Route = createFileRoute("/conoce-la-app")({
 function About() {
   return (
     <main className="content-page">
-      <div className="eyebrow">HECHA PARA VENEZUELA</div>
-      <img src={iconUrl} className="about-icon" alt="Solar" />
-      <h1>
-        Un pequeño Sol.
-        <br />
-        Muchas posibilidades.
-      </h1>
-      <p className="page-lead">
-        Tu dinero merece menos complicaciones. Conoce Solar, tu compañero de todos los días.
-      </p>
+      <div className="eyebrow">Conoce Solar, tu compañero de todos los días.</div>
+      <div className="about-hero">
+        <div>
+          <h1>Consulta el Valor del Dólar las 24 horas</h1>
+          <p className="page-lead">
+            Convierte a la moneda local de una manera sencilla. Las tasas de la app se actualizan
+            cada 30 minutos, las 24 horas del día.
+          </p>
+        </div>
+        <img src={mockupUrl} className="about-mockup" alt="Solar en un teléfono Android" />
+      </div>
       <div className="about-intro">
         <h2>
-          Todo lo que necesitas,
-          <br />
+          Todo lo que necesitas, <br className="mobile-br" />
           en una sola app.
         </h2>
-        <p>
-          Solar es una app para Android, creada con NodeJS y desarrollada en Apache Cordova.
-          Consulta diferentes valores del dólar en Venezuela y convierte a la moneda local de una
-          manera sencilla. Las tasas de la app se actualizan cada 30 minutos, las 24 horas del día.
-        </p>
       </div>
       <div className="feature-grid">
         {[

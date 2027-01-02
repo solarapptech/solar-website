@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowLeftRight,
+  ArrowUp,
   ArrowUpRight,
   Check,
   ChevronLeft,
@@ -21,9 +22,44 @@ import posterUrl from "@/assets/solar-preview.png";
 import { rateSources, convertAmount, formatRate, precise } from "@/lib/rates";
 import { useRates } from "@/hooks/use-rates";
 import { pageHead } from "@/components/solar-layout";
+import { getPlayStoreRating } from "@/lib/play-store-rating";
+const STAR_PATH =
+  "M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
+function PlayStars({ rating }: { rating: number }) {
+  const full = Math.floor(rating);
+  const frac = rating - full;
+  return (
+    <span className="play-stars" aria-hidden="true">
+      {Array.from({ length: 5 }, (_, i) => {
+        const fill = i < full ? 1 : i === full ? frac : 0;
+        return (
+          <span className="ps-star" key={i}>
+            <svg viewBox="0 0 24 24">
+              <path
+                d={STAR_PATH}
+                fill="none"
+                style={{ stroke: "var(--star-line)" }}
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {fill > 0 && (
+              <span className="ps-star-fill" style={{ width: `${fill * 100}%` }}>
+                <svg viewBox="0 0 24 24">
+                  <path d={STAR_PATH} style={{ fill: "var(--star-fill)" }} strokeLinejoin="round" />
+                </svg>
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { rate?: string } =>
     typeof search["rate"] === "string" ? { rate: search["rate"] } : {},
+  loader: () => getPlayStoreRating(),
   head: () =>
     pageHead(
       "Calculadora",
@@ -61,6 +97,7 @@ function sanitizeDecimal(raw: string): string {
 function Calculator() {
   const { rate: selectedId } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const playRating = Route.useLoaderData();
   const selected = rateSources.find((s) => s.id === selectedId) ?? rateSources[0];
   const { rates, ready, status, serverUpdated } = useRates();
   const [amount, setAmount] = useState("1");
@@ -75,15 +112,23 @@ function Calculator() {
   const [copyNonce, setCopyNonce] = useState(0);
   const [copyError, setCopyError] = useState("");
   const [showcaseVisible, setShowcaseVisible] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const [copyVisible, setCopyVisible] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isDark, setIsDark] = useState(false);
   const [binanceSide, setBinanceSide] = useState<"compra" | "venta">("compra");
+  const [restorePoint, setRestorePoint] = useState<{
+    amount: string;
+    bs: string | null;
+    amountGhost: string;
+    bsGhost: string;
+  } | null>(null);
   const [pageSize, setPageSize] = useState(14);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [stageProgress, setStageProgress] = useState(0);
-  const [stageActive, setStageActive] = useState(false);
   const showcaseRef = useRef<HTMLElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const calcRef = useRef<HTMLElement>(null);
   const selectorRef = useRef<HTMLDivElement>(null);
@@ -91,6 +136,9 @@ function Calculator() {
   const stageRef = useRef<HTMLDivElement>(null);
   const solarRef = useRef<HTMLDivElement>(null);
   const oLetterRef = useRef<HTMLSpanElement>(null);
+  const amountInputRef = useRef<HTMLInputElement>(null);
+  const bsInputRef = useRef<HTMLInputElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const rateKey = selected.id === "binance" ? `binance-${binanceSide}` : selected.id;
   const rateData = rates[rateKey];
   const ratePending = selected.id !== "personalizado" && !rateData?.value;
@@ -127,7 +175,6 @@ function Calculator() {
       const stage = stageRef.current;
       const stageRun = stagePin && stage ? stagePin.offsetHeight - stage.offsetHeight : 0;
       if (stageRun > 0) {
-        setStageActive(true);
         const stageTop = stagePin!.getBoundingClientRect().top + scrollY;
         const tailVar = getComputedStyle(stagePin!).getPropertyValue("--stage-tail").trim();
         const tailPx = tailVar.endsWith("vh")
@@ -135,6 +182,8 @@ function Calculator() {
           : parseFloat(tailVar) || 0;
         const animRun = Math.max(stageRun - (Number.isFinite(tailPx) ? tailPx : 0), 1);
         setStageProgress(Math.min(1, Math.max(0, (scrollY - stageTop) / animRun)));
+      } else {
+        setStageProgress(1);
       }
     };
     scroll();
@@ -157,7 +206,7 @@ function Calculator() {
       const iconSize = or.height * 0.62;
       const stageCenterX = s.left + s.width / 2;
       const targetCenterX = or.left + or.width / 2 + 12;
-      const midY = or.top + or.height / 2 - s.top;
+      const midY = or.top + or.height / 2 - s.top + 6;
       const wordPadX =
         (parseFloat(getComputedStyle(word).paddingLeft) || 0) +
         (parseFloat(getComputedStyle(word).paddingRight) || 0);
@@ -166,7 +215,7 @@ function Calculator() {
       stage.style.setProperty("--icon-y", `${midY}px`);
       stage.style.setProperty("--icon-size", `${iconSize}px`);
       stage.style.setProperty("--icon-shift", `${targetCenterX - stageCenterX}px`);
-      stage.style.setProperty("--icon-rise", `${or.height / 2 + 10 + iconSize / 2 + 8}px`);
+      stage.style.setProperty("--icon-rise", `${or.height / 2 + 10 + iconSize / 2 + 20}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -194,6 +243,21 @@ function Calculator() {
       { threshold: 0.25 },
     );
     observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const copy = copyRef.current;
+    if (!copy) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setCopyVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.3 },
+    );
+    observer.observe(copy);
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
@@ -252,17 +316,21 @@ function Calculator() {
         success = false;
       }
     }
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
     setCopied(success ? field : "error");
     setCopyError(success ? "" : field);
     setCopyNonce((n) => n + 1);
+    if (success) {
+      copyTimerRef.current = window.setTimeout(() => setCopied(""), 1300);
+    }
   };
   const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-  const sp = stageActive ? stageProgress : 1;
+  const sp = stageProgress;
   const lineP = clamp01(sp / 0.22);
   const iconP = clamp01((sp - 0.18) / 0.22);
-  const iconOpacity = clamp01((sp - 0.18) / 0.16);
-  const moveP = clamp01((sp - 0.4) / 0.28);
   const revealP = clamp01((sp - 0.68) / 0.32);
+  const iconOpacity = clamp01((sp - 0.18) / 0.16) * (videoReady ? 1 : 1 - revealP);
+  const moveP = clamp01((sp - 0.4) / 0.28);
   const strokeOn = revealP >= 0.99;
   const lineOpacity = 1 - revealP;
   return (
@@ -297,29 +365,49 @@ function Calculator() {
             <div className="conversion-row">
               <span className="currency-symbol">{selected.symbol}</span>
               <input
+                ref={amountInputRef}
                 aria-label="Monto a convertir"
                 type="text"
                 inputMode="decimal"
-                value={amount}
+                value={restorePoint ? "" : amount}
+                placeholder={restorePoint ? restorePoint.amountGhost : undefined}
                 onChange={(e) => {
+                  setRestorePoint(null);
                   setAmount(sanitizeDecimal(e.target.value));
                   setBs(null);
                   setCopied("");
+                }}
+                onBlur={() => {
+                  if (restorePoint) {
+                    setAmount(restorePoint.amount);
+                    setBs(restorePoint.bs);
+                    setRestorePoint(null);
+                  }
                 }}
               />
               <button
                 className="clear-button"
                 aria-label="Limpiar monto"
                 onClick={() => {
+                  setRestorePoint({
+                    amount,
+                    bs,
+                    amountGhost: amount,
+                    bsGhost: bsDisplay,
+                  });
                   setAmount("");
                   setBs(null);
                   setCopied("");
+                  amountInputRef.current?.focus();
                 }}
               >
                 <X size={17} />
               </button>
               <button aria-label="Copiar monto" onClick={() => copy(amount, "amount")}>
-                {copied === "amount" ? <Check size={18} /> : <Copy size={18} />}
+                <span className={`copy-swap${copied === "amount" ? " copied" : ""}`}>
+                  <Copy size={18} className="icon-copy" />
+                  <Check size={18} className="icon-check" />
+                </span>
               </button>
               {copied === "amount" && (
                 <span key={copyNonce} className="copied-toast">
@@ -338,11 +426,14 @@ function Calculator() {
                 <span className="skeleton-bar bs-skeleton" />
               ) : (
                 <input
+                  ref={bsInputRef}
                   aria-label="Monto en bolívares"
                   type="text"
                   inputMode="decimal"
-                  value={bsDisplay}
+                  value={restorePoint ? "" : bsDisplay}
+                  placeholder={restorePoint ? restorePoint.bsGhost : undefined}
                   onChange={(e) => {
+                    setRestorePoint(null);
                     const value = sanitizeDecimal(e.target.value);
                     setBs(value);
                     const bolivares = Number(value);
@@ -353,6 +444,13 @@ function Calculator() {
                     }
                     setCopied("");
                   }}
+                  onBlur={() => {
+                    if (restorePoint) {
+                      setBs(restorePoint.bs);
+                      setAmount(restorePoint.amount);
+                      setRestorePoint(null);
+                    }
+                  }}
                 />
               )}
               <button
@@ -360,9 +458,16 @@ function Calculator() {
                 aria-label="Limpiar bolívares"
                 disabled={ratePending}
                 onClick={() => {
+                  setRestorePoint({
+                    amount,
+                    bs,
+                    amountGhost: amount,
+                    bsGhost: bsDisplay,
+                  });
                   setBs("");
                   setAmount("");
                   setCopied("");
+                  bsInputRef.current?.focus();
                 }}
               >
                 <X size={17} />
@@ -372,7 +477,10 @@ function Calculator() {
                 disabled={ratePending}
                 onClick={() => copy(bsDisplay, "result")}
               >
-                {copied === "result" ? <Check size={18} /> : <Copy size={18} />}
+                <span className={`copy-swap${copied === "result" ? " copied" : ""}`}>
+                  <Copy size={18} className="icon-copy" />
+                  <Check size={18} className="icon-check" />
+                </span>
               </button>
               {copied === "result" && (
                 <span key={copyNonce} className="copied-toast">
@@ -574,7 +682,24 @@ function Calculator() {
                     : "Hubo un error, por favor inténtalo más tarde."}
             </span>
           </div>
-          <a className="scroll-cue" href="#descubre">
+          <a
+            className="scroll-cue"
+            href="#descubre"
+            onClick={(e) => {
+              e.preventDefault();
+              const stagePin = stagePinRef.current;
+              const stage = stageRef.current;
+              if (!stagePin || !stage) return;
+              const stageTop = stagePin.getBoundingClientRect().top + window.scrollY;
+              const stageRun = stagePin.offsetHeight - stage.offsetHeight;
+              const tailVar = getComputedStyle(stagePin).getPropertyValue("--stage-tail").trim();
+              const tailPx = tailVar.endsWith("vh")
+                ? (parseFloat(tailVar) / 100) * window.innerHeight
+                : parseFloat(tailVar) || 0;
+              const animRun = Math.max(stageRun - (Number.isFinite(tailPx) ? tailPx : 0), 1);
+              window.scrollTo({ top: stageTop + animRun, behavior: "smooth" });
+            }}
+          >
             Descubre Solar <ArrowDown size={15} />
           </a>
         </section>
@@ -619,7 +744,7 @@ function Calculator() {
               aria-hidden="true"
             >
               <span>$</span>
-              <span style={{ opacity: 0 }}>O</span>
+              <span style={{ visibility: "hidden" }}>O</span>
               <span>L</span>
               <span>A</span>
               <span>R</span>
@@ -631,7 +756,7 @@ function Calculator() {
               aria-hidden="true"
             >
               <span>$</span>
-              <span ref={oLetterRef} style={{ opacity: 0 }}>
+              <span ref={oLetterRef} style={{ visibility: "hidden" }}>
                 O
               </span>
               <span>L</span>
@@ -668,7 +793,8 @@ function Calculator() {
                   muted
                   loop
                   playsInline
-                  poster={posterUrl}
+                  onLoadedData={() => setVideoReady(true)}
+                  style={{ opacity: videoReady ? 1 : 0 }}
                   aria-label="Video de Solar"
                 />
               ) : (
@@ -680,23 +806,55 @@ function Calculator() {
             </span>
           </div>
         </div>
-        <div className="showcase-copy">
-          <div className="eyebrow">LLEVA SOLAR CONTIGO</div>
+        <div className={`showcase-copy${copyVisible ? " copy-in" : ""}`} ref={copyRef}>
+          <div className="eyebrow">LLEVA A SOLAR CONTIGO</div>
           <h2 id="showcase-title">
             Todo el día.
             <br />
             En tu bolsillo.
           </h2>
-          <p>Prueba la app en Playstore</p>
+          <p>
+            Prueba la app en Playstore
+            <span
+              className="play-rating"
+              role="img"
+              aria-label={`${playRating.rating.toFixed(1)} de 5 estrellas, ${playRating.count} reseñas`}
+            >
+              <PlayStars rating={playRating.rating} />
+              <span className="play-rating-score">{playRating.rating.toFixed(1)}</span>
+              <span className="play-rating-count">({playRating.count} reseñas)</span>
+            </span>
+          </p>
           <a
             className="download-button"
             href="https://play.google.com/store/apps/details?id=es.solartech"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Descarga la App <ArrowUpRight size={18} />
+            Descarga la App{" "}
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z" />
+            </svg>
+            <ArrowUpRight size={18} />
           </a>
           <span className="android-note">Disponible para Android</span>
+          <a
+            className="scroll-cue back-top"
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            Volver arriba <ArrowUp size={15} />
+          </a>
         </div>
       </section>
     </main>

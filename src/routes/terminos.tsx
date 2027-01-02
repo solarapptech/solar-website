@@ -1,68 +1,82 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { pageHead } from "@/components/solar-layout";
 export const Route = createFileRoute("/terminos")({
   head: () =>
     pageHead(
       "Términos y Condiciones",
-      "Política de privacidad y términos de uso de la aplicación Solar de SolarTech.",
+      "Términos de uso del sitio web y de la aplicación Solar de SolarTech.",
     ),
   component: Terms,
 });
 function Terms() {
   return (
     <main className="content-page policy-page">
-      <div className="eyebrow">SOLARTECH · TU PRIVACIDAD</div>
+      <div className="eyebrow">SOLARTECH</div>
       <h1>
         Términos y<br />
         Condiciones.
       </h1>
-      <p className="page-lead">Política de privacidad de la aplicación móvil Solar.</p>
+      <p className="page-lead">Términos de uso del sitio web y de la aplicación Solar.</p>
       <div className="policy-content">
         <section>
-          <h2>1. Alcance y actualizaciones</h2>
+          <h2>1. Aceptación y alcance</h2>
           <p>
-            Esta política establece los términos bajo los cuales SolarTech utiliza y protege la
-            información de los usuarios de su aplicación móvil Solar. Esta política puede cambiar
-            con el tiempo; recomendamos revisarla periódicamente para conocer las actualizaciones.
+            Al usar este sitio web o la aplicación móvil Solar aceptas estos términos. Si no estás
+            de acuerdo con ellos, te pedimos que no uses el servicio.
           </p>
         </section>
         <section>
-          <h2>2. Información personal</h2>
+          <h2>2. El servicio</h2>
           <p>
-            La aplicación móvil Solar no recopila nombres, información de contacto como correo
-            electrónico, datos demográficos ni información sobre pedidos, entregas o facturación.
+            Solar ofrece una calculadora de tasas de cambio de referencia (dólar, euro, reales,
+            Binance/USDT, PayPal, Zinli y tasa personalizada) con fines informativos. Los valores
+            mostrados son referenciales, provienen de fuentes externas y pueden variar o tener
+            retraso; no constituyen asesoría financiera ni una cotización oficial.
           </p>
         </section>
         <section>
-          <h2>3. Almacenamiento local</h2>
+          <h2>3. Uso aceptable</h2>
           <p>
-            La aplicación almacena archivos propios en directorios específicos de almacenamiento
-            interno o externo. Los datos guardados en el almacenamiento interno son exclusivos de la
-            aplicación y no son accesibles por otras aplicaciones.
+            Te comprometes a no interferir con el funcionamiento del servicio, no intentar acceder a
+            sistemas o datos ajenos, no hacer un uso comercial no autorizado del contenido y no
+            realizar scraping masivo o automatizado de forma abusiva.
           </p>
         </section>
         <section>
-          <h2>4. Cookies</h2>
+          <h2>4. Propiedad intelectual</h2>
           <p>
-            Las cookies se utilizan únicamente para fines estadísticos relacionados con las visitas
-            y la frecuencia de acceso a páginas, y posteriormente se eliminan de forma permanente.
-            Los usuarios pueden gestionar o eliminar las cookies mediante las opciones de su
-            navegador o dispositivo.
+            La marca Solar, el diseño, los textos y el contenido de este sitio y de la aplicación
+            son propiedad de SolarTech. No está permitida su reproducción o uso comercial sin
+            autorización.
           </p>
         </section>
         <section>
-          <h2>5. Control de la información</h2>
+          <h2>5. Limitación de responsabilidad</h2>
           <p>
-            SolarTech no venderá, transferirá ni distribuirá información personal recopilada sin el
-            consentimiento del usuario, salvo cuando sea requerido por una orden judicial. SolarTech
-            se reserva el derecho de modificar estos términos en cualquier momento.
+            El servicio se ofrece "tal cual". No garantizamos la exactitud continua de las tasas, la
+            disponibilidad ininterrumpida del servicio ni resultados específicos derivados del uso
+            de la calculadora.
           </p>
         </section>
         <section>
-          <h2>6. Contacto</h2>
-          <p>Para consultas sobre esta política: solartech4756@gmail.com.</p>
+          <h2>6. Enlaces de terceros</h2>
+          <p>
+            Este sitio y la app enlazan a servicios de terceros como Google Play y fuentes de tasas
+            públicas (por ejemplo, el BCV). SolarTech no es responsable del contenido, las políticas
+            o la disponibilidad de esos servicios externos.
+          </p>
+        </section>
+        <section>
+          <h2>7. Cambios y contacto</h2>
+          <p>
+            Podemos actualizar estos términos en cualquier momento; el uso continuado del servicio
+            implica la aceptación de la versión vigente. Consultas: solartech4756@gmail.com.
+          </p>
         </section>
       </div>
+      <p className="policy-crosslink">
+        Consulta también nuestra <Link to="/policy">Política de Privacidad</Link>.
+      </p>
     </main>
   );
 }

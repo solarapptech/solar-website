@@ -1,9 +1,49 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import brandUrl from "@/assets/solar-brand.png";
 export function SolarHeader() {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
+  const closeMenu = () => {
+    if (!open) return;
+    setClosing(true);
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+    }, 200);
+  };
+  const toggleMenu = () => {
+    if (open) {
+      closeMenu();
+    } else {
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+      setClosing(false);
+      setOpen(true);
+    }
+  };
+  const navRef = useRef<HTMLElement>(null);
+  const location = useLocation();
+  useEffect(() => {
+    const update = () => {
+      const nav = navRef.current;
+      const active = nav?.querySelector<HTMLElement>('a[data-status="active"]');
+      if (!nav || !active) return;
+      nav.style.setProperty("--u-left", `${active.offsetLeft}px`);
+      nav.style.setProperty("--u-width", `${active.offsetWidth}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    if (navRef.current) observer.observe(navRef.current);
+    window.addEventListener("resize", update);
+    document.fonts?.ready.then(update).catch(() => {});
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [location.pathname, location.search]);
   return (
     <header className="site-header">
       <div className="header-inner">
@@ -12,23 +52,31 @@ export function SolarHeader() {
         </Link>
         <button
           className="menu-button"
-          onClick={() => setOpen(!open)}
+          onClick={toggleMenu}
           aria-label={open ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={open}
         >
           {open ? <X size={22} /> : <Menu size={22} />}
         </button>
         <nav
+          ref={navRef}
           aria-label="Navegación principal"
-          className={open ? "navigation open" : "navigation"}
-          onClick={() => setOpen(false)}
+          className={open || closing ? `navigation open${closing ? " closing" : ""}` : "navigation"}
+          onClick={closeMenu}
         >
-          <Link to="/" activeOptions={{ exact: true }}>
+          <span className="nav-underline" aria-hidden="true" />
+          <Link to="/" activeOptions={{ exact: true, includeSearch: false }}>
             Calculadora
           </Link>
-          <Link to="/conoce-la-app">Conoce la App</Link>
-          <Link to="/publicidad">Publicidad</Link>
-          <Link to="/terminos">Términos y Condiciones</Link>
+          <Link to="/conoce-la-app" activeOptions={{ includeSearch: false }}>
+            Conoce la App
+          </Link>
+          <Link to="/publicidad" activeOptions={{ includeSearch: false }}>
+            Publicidad
+          </Link>
+          <Link to="/terminos" activeOptions={{ includeSearch: false }}>
+            Términos y Condiciones
+          </Link>
         </nav>
       </div>
     </header>
@@ -39,10 +87,12 @@ export function SolarFooter() {
     <footer className="site-footer">
       <div>
         <span className="footer-brand">
-          Solar<span>®</span>
+          Solar<span>®</span> <em>Mantente al Día</em>
         </span>
         <p>contacto: solartech4756@gmail.com</p>
-        <p>Politicas y privacidad</p>
+        <p>
+          <Link to="/policy">Politicas y privacidad</Link>
+        </p>
       </div>
       <span className="footer-note">Hecho para hacer tu día más simple.</span>
     </footer>

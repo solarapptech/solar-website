@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConoceLaAppRouteImport } from './routes/conoce-la-app'
+import { Route as PolicyRouteImport } from './routes/policy'
 import { Route as PublicidadRouteImport } from './routes/publicidad'
 import { Route as TerminosRouteImport } from './routes/terminos'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const ConoceLaAppRoute = ConoceLaAppRouteImport.update({
   id: '/conoce-la-app',
   path: '/conoce-la-app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PolicyRoute = PolicyRouteImport.update({
+  id: '/policy',
+  path: '/policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PublicidadRoute = PublicidadRouteImport.update({
@@ -38,12 +44,14 @@ const TerminosRoute = TerminosRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/conoce-la-app': typeof ConoceLaAppRoute
+  '/policy': typeof PolicyRoute
   '/publicidad': typeof PublicidadRoute
   '/terminos': typeof TerminosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/conoce-la-app': typeof ConoceLaAppRoute
+  '/policy': typeof PolicyRoute
   '/publicidad': typeof PublicidadRoute
   '/terminos': typeof TerminosRoute
 }
@@ -51,20 +59,28 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/conoce-la-app': typeof ConoceLaAppRoute
+  '/policy': typeof PolicyRoute
   '/publicidad': typeof PublicidadRoute
   '/terminos': typeof TerminosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/conoce-la-app' | '/publicidad' | '/terminos'
+  fullPaths: '/' | '/conoce-la-app' | '/policy' | '/publicidad' | '/terminos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/conoce-la-app' | '/publicidad' | '/terminos'
-  id: '__root__' | '/' | '/conoce-la-app' | '/publicidad' | '/terminos'
+  to: '/' | '/conoce-la-app' | '/policy' | '/publicidad' | '/terminos'
+  id:
+    | '__root__'
+    | '/'
+    | '/conoce-la-app'
+    | '/policy'
+    | '/publicidad'
+    | '/terminos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConoceLaAppRoute: typeof ConoceLaAppRoute
+  PolicyRoute: typeof PolicyRoute
   PublicidadRoute: typeof PublicidadRoute
   TerminosRoute: typeof TerminosRoute
 }
@@ -83,6 +99,13 @@ declare module '@tanstack/react-router' {
       path: '/conoce-la-app'
       fullPath: '/conoce-la-app'
       preLoaderRoute: typeof ConoceLaAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/policy': {
+      id: '/policy'
+      path: '/policy'
+      fullPath: '/policy'
+      preLoaderRoute: typeof PolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/publicidad': {
@@ -105,6 +128,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConoceLaAppRoute: ConoceLaAppRoute,
+  PolicyRoute: PolicyRoute,
   PublicidadRoute: PublicidadRoute,
   TerminosRoute: TerminosRoute,
 }
